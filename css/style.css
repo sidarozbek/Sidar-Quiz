@@ -240,6 +240,22 @@ body.play {
 #rotate[hidden], #pad[hidden] { display: none !important; }
 @media (orientation: portrait) { body.joined #pad { display: none !important; } }
 @media (orientation: landscape) { body.joined #rotate { display: none !important; } }
+/* Döndürme kilidi açık telefonlar için dikey düzen: ekran üstte, kontroller altta */
+@media (orientation: portrait) {
+  body.joined.portrait-play #rotate { display: none !important; }
+  body.joined.portrait-play #pad { display: grid !important; }
+  body.portrait-play .console {
+    --unit: min(12vw, 56px);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+  body.portrait-play .bezel { grid-column: 1 / -1; grid-row: 1; }
+  body.portrait-play .side { height: auto; padding: 8px 0 18px; grid-row: 2; }
+  body.portrait-play .side.left { grid-column: 1; }
+  body.portrait-play .side.right { grid-column: 2; }
+}
+#portraitBtn { margin-top: 14px; }
 .rotate-icon {
   width: 144px;
   image-rendering: pixelated;
@@ -549,3 +565,15 @@ body.locked .stick { filter: grayscale(1) brightness(0.55) drop-shadow(0 6px 0 v
 .bar-sep { width: 2px; height: 28px; background: var(--steel); }
 #bar { flex-wrap: wrap; justify-content: center; height: auto; min-height: 64px; padding: 6px 0; }
 .crt.no-crt::after { display: none; }
+
+/* Telefonda aşağı kaydırınca sayfa yenilenmesin (Chrome Android "çek ve yenile") ve sayfa esnemesin */
+body.play, html:has(body.play) { overscroll-behavior: none; }
+
+/* dvh birimini tanımayan eski tarayıcılar için yedek ölçüler */
+@supports not (height: 1dvh) {
+  body.play, .screen.info { height: 100vh; }
+  .console { --unit: min(15vh, 60px); }
+  #msgBig { font-size: clamp(11px, 4vh, 16px); }
+  #msgSmall { font-size: clamp(14px, 5vh, 20px); }
+  #badge { width: min(22vh, 84px); height: min(22vh, 84px); font-size: min(12vh, 44px); }
+}
