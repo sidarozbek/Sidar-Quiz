@@ -15,8 +15,12 @@
 // 15 oyunculu bir saatlik oyun en kötü durumda birkaç yüz MB harcar.
 
 window.SIDAR_CONFIG = {
+<<<<<<< HEAD
   // Ücretsiz hesapların sunucusu free.expressturn.com'dur (ücretli hesapta panelde yazan sunucuyu "server" olarak yaz)
   expressTurn: { username: '000000002111271973', credential: 'Xd7xrZ0+3WPJayJYFdF0JsnyQXI=', server: 'free.expressturn.com' },
+=======
+  expressTurn: { username: '000000002111271973', credential: 'Xd7xrZ0+3WPJayJYFdF0JsnyQXI=' },
+>>>>>>> fc327ee5a127f7e43a6d7870378e764575f47197
 
   // Başka bir TURN sağlayıcısı kullanacaksan buraya ekle (Metered, Cloudflare vb.):
   iceServers: [
