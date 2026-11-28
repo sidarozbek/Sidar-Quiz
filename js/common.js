@@ -3,7 +3,7 @@
 
 const QUIZ = {
   // Moderatör ve telefon aynı sürümü çalıştırmalı (eski önbellekli dosyalar karışmasın)
-  VERSION: '2026.11.19f',
+  VERSION: '2026.11.28e',
 
   // PeerJS kimliklerinin başına eklenir; başka uygulamalarla çakışmayı önler.
   ROOM_PREFIX: 'sidar-quiz-',
@@ -60,7 +60,7 @@ const QUIZ = {
   ],
 
   FONT_TITLE: '"Press Start 2P", monospace',
-  FONT_BODY: '"Pixelify Sans", monospace',
+  FONT_BODY: '"Jersey 10", monospace',
 
   makeRoomCode() {
     let s = '';

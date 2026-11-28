@@ -763,7 +763,8 @@
   // Çizim yardımcıları (piksel tarzı)
   // ---------------------------------------------------------------------------
   const FT = (s) => `${s}px ${QUIZ.FONT_TITLE}`;
-  const FB = (s, bold = true) => `${bold ? 700 : 400} ${s}px ${QUIZ.FONT_BODY}`;
+  // Gövde metni: Jersey 10 (C, 2, 5 gibi harf ve rakamlar uzaktan net okunur)
+  const FB = (s) => `400 ${s}px ${QUIZ.FONT_BODY}`;
   const blink = (rate = 2) => Math.floor(elapsed * rate) % 2 === 0;
   const CYCLE = [P.yellow, P.orange, P.red, P.cyan, P.lime];
   const cycle = (rate = 6, offset = 0) => CYCLE[(Math.floor(elapsed * rate) + offset) % CYCLE.length];
@@ -883,7 +884,7 @@
   }
 
   // Cevap tabelası (platformun üstünde, daha küçük)
-  const SIGN_W = 168, SIGN_H = 84, SIGN_Y = 104;
+  const SIGN_W = 168, SIGN_H = 84, SIGN_Y = 114;
   function drawSign(i, dim, highlight) {
     const q = currentQ(), pad = PADS[i], a = QUIZ.ANSWERS[i];
     const bw = SIGN_W, bh = SIGN_H, bx = pad.x + (pad.w - bw) / 2, by = SIGN_Y;
@@ -973,7 +974,7 @@
     }
   }
 
-  const BOX_H = 88, TIMER_W = 104;
+  const BOX_H = 100, TIMER_W = 104;
   function drawQuestionBox(part) {
     const q = currentQ();
     const showTimer = phase === 'question';
@@ -982,20 +983,20 @@
       if (phase === 'read') {
         // Okuma süresi: cevaplar henüz kapalı
         const k = Math.min(1, phaseTime / readTime);
-        text('OKU', cx, 64, FT(16), blink(3) ? P.yellow : P.white, 'center');
-        rect(ctx, P.steel, cx - 36, 70, 72, 8);
-        rect(ctx, P.cyan, cx - 36, 70, Math.round(72 * (1 - k)), 8);
+        text('OKU', cx, 70, FT(16), blink(3) ? P.yellow : P.white, 'center');
+        rect(ctx, P.steel, cx - 36, 78, 72, 8);
+        rect(ctx, P.cyan, cx - 36, 78, Math.round(72 * (1 - k)), 8);
       } else if (showTimer) {
         const left = Math.max(0, qTime - qElapsed);
         const urgent = left <= 5;
-        text(String(Math.ceil(left)).padStart(2, '0'), cx, 64, FT(20), urgent && blink(4) ? P.red : P.white, 'center');
+        text(String(Math.ceil(left)).padStart(2, '0'), cx, 70, FT(20), urgent && blink(4) ? P.red : P.white, 'center');
         const segs = 8, filled = Math.ceil((left / qTime) * segs);
         for (let s = 0; s < segs; s++) {
           const col = s >= filled ? P.steel : (filled <= 2 ? P.red : filled <= 5 ? P.yellow : P.lime);
-          rect(ctx, col, cx - 36 + s * 9, 70, 7, 8);
+          rect(ctx, col, cx - 36 + s * 9, 78, 7, 8);
         }
       } else {
-        text('--', cx, 64, FT(20), P.slate, 'center');
+        text('--', cx, 70, FT(20), P.slate, 'center');
       }
       return;
     }
@@ -1003,14 +1004,14 @@
     windowBox(16, 8, qw, BOX_H, P.navy, { light: P.blue });
     text(`SORU ${qIndex + 1}/${questions.length}`, 32, 34, FT(10), P.yellow);
     if (isDouble()) text('SON SORU · 2X PUAN', qw + 4, 34, FT(10), P.lime, 'right');
-    const fit = fitText(q.q, qw - 36, 44, 28, 14);
+    const fit = fitText(q.q, qw - 36, 58, 30, 16);
     const block = fit.lines.length * fit.size * 1.15;
-    const top = 40 + (44 - block) / 2;
+    const top = 40 + (58 - block) / 2;
     fit.lines.forEach((ln, k) => text(ln, 32, top + fit.size * 0.9 + k * fit.size * 1.15, FB(fit.size), P.white));
 
     // Süre penceresi (çerçeve; içerik her karede ayrıca çizilir)
     windowBox(tx, 8, TIMER_W, BOX_H, P.ink);
-    text('SÜRE', cx, 36, FT(8), P.silver, 'center', null);
+    text('SÜRE', cx, 38, FT(8), P.silver, 'center', null);
   }
 
   function drawLogo(x, y, size) {
@@ -1327,7 +1328,6 @@
 
   const fontsReady = Promise.all([
     document.fonts.load(`16px ${QUIZ.FONT_TITLE}`, 'AİŞĞÜÖÇ'),
-    document.fonts.load(`700 16px ${QUIZ.FONT_BODY}`, 'AİŞĞÜÖÇ'),
     document.fonts.load(`400 16px ${QUIZ.FONT_BODY}`, 'AİŞĞÜÖÇ'),
   ]).catch(() => null);
 

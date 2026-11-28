@@ -143,7 +143,7 @@ ornek-sorular.json    Yüklenebilir soru dosyası örneği
 css/style.css         Bütün sayfaların stili
 assets/sprites/       Karakter kareleri (her karakter ayrı klasörde, 128x128 PNG)
 assets/ui/            Arka plan, tabela, pencere ve platform görselleri
-fonts/                Piksel fontlar (Press Start 2P, Pixelify Sans)
+fonts/                Piksel fontlar (Press Start 2P, Jersey 10)
 js/audio.js           Müzik ve ses efektleri
 js/config.js          İsteğe bağlı TURN sunucusu ayarı
 vendor/               PeerJS, QR kod ve ZzFX kütüphaneleri (MIT lisanslı)
@@ -154,5 +154,5 @@ vendor/               PeerJS, QR kod ve ZzFX kütüphaneleri (MIT lisanslı)
 - [PeerJS](https://github.com/peers/peerjs): MIT
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator): MIT
 - [ZzFX](https://github.com/KilledByAPixel/ZzFX): MIT
-- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) ve [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans): SIL Open Font License (lisans metinleri `fonts/` klasöründe)
+- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) ve [Jersey 10](https://fonts.google.com/specimen/Jersey+10): SIL Open Font License (lisans metinleri `fonts/` klasöründe)
 - Renk paleti: [Sweetie 16](https://lospec.com/palette-list/sweetie-16), GrafxKid
