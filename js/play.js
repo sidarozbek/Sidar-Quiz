@@ -113,6 +113,39 @@
   //  2) Moderatörle doğrudan oyun bağlantısı (asıl veri burada akar)
   // Sunucu koparsa oyun bağlantısına dokunmadan sunucuya sessizce yeniden bağlanılır.
   // Oyun bağlantısı koparsa artan aralıklarla yeniden denenir; bir deneme bitmeden yenisi başlamaz.
+  // Bağlantı kaydı: kopmaların sebebini görmek için üstteki POWER şeridine dokun
+  const netLog = [];
+  try { netLog.push(...JSON.parse(sessionStorage.getItem('quiz-netlog') || '[]').slice(-20)); } catch (e) { /* yok */ }
+  function note(msg) {
+    netLog.push(new Date().toTimeString().slice(0, 8) + ' ' + msg);
+    if (netLog.length > 40) netLog.shift();
+    try { sessionStorage.setItem('quiz-netlog', JSON.stringify(netLog)); } catch (e) { /* yok */ }
+    if (logBox && !logBox.hidden) drawLog();
+    lastReason = msg;
+  }
+  let lastReason = '';
+  let logBox = null;
+  function drawLog() {
+    logBox.textContent = 'BAĞLANTI KAYDI (kapatmak için dokun)\n' +
+      `bağlantı: ${lastLink || '?'} · gecikme: ${lastPing == null ? '?' : lastPing + ' ms'} · hızlı kanal: ${fastOk ? 'açık' : 'yok'} · deneme: ${attempt}\n` +
+      `${navigator.userAgent.replace(/\) .*/, ')').slice(0, 90)}\n\n` + netLog.slice(-18).join('\n');
+  }
+  let lastLink = null, lastPing = null;
+  document.querySelector('.bezel-top').addEventListener('click', () => {
+    if (!logBox) {
+      logBox = document.createElement('pre');
+      logBox.id = 'netlog';
+      logBox.addEventListener('click', () => { logBox.hidden = true; });
+      document.body.appendChild(logBox);
+      logBox.hidden = true;
+    }
+    logBox.hidden = !logBox.hidden;
+    if (!logBox.hidden) drawLog();
+  });
+  window.addEventListener('offline', () => note('telefonun interneti kesildi'));
+  window.addEventListener('online', () => note('telefonun interneti geri geldi'));
+  document.addEventListener('visibilitychange', () => { if (joined) note(document.visibilityState === 'visible' ? 'ekran geri geldi' : 'ekran arka plana gitti / kilitlendi'); });
+
   let pending = null;      // kurulmakta olan oyun bağlantısı
   let retryTimer = 0;
   let attempt = 0;         // art arda başarısız deneme
@@ -142,10 +175,12 @@
       }
       // Oyun sırasında sunucu hataları oyun bağlantısını ilgilendirmez; sadece bağlantı yoksa yeniden dene
       if (err.type === 'peer-unavailable' && pending) { abandonPending(); }
+      note('sunucu hatası: ' + err.type);
       if (!live() && !pending) scheduleReconnect();
     });
     pr.on('disconnected', () => {
       if (pr !== peer || pr.destroyed) return;
+      if (joined) note('eşleştirme sunucusu koptu (oyun sürer)');
       const delay = Math.min(1000 * 2 ** sigAttempt, 10000);
       sigAttempt++;
       setTimeout(() => {
@@ -185,6 +220,7 @@
     const timer = setTimeout(() => {
       if (pending !== c) return;
       abandonPending();
+      note('yeniden bağlanma 15 sn içinde olmadı');
       if (joined) scheduleReconnect();
       else fail('Odaya bağlanılamadı. Kodu kontrol et ya da tekrar dene.');
     }, 15000);
@@ -196,14 +232,26 @@
       conn = c;
       if (old && old !== c) { try { old.close(); } catch (e) { /* yok */ } }
       lastStatusAt = performance.now();
+      const pc = c.peerConnection;
+      if (pc) pc.addEventListener('iceconnectionstatechange', () => {
+        const st = pc.iceConnectionState;
+        if (c === conn && st !== 'connected' && st !== 'completed' && st !== 'checking') note('ICE durumu: ' + st);
+        // Ağ değişti ya da yol koptu (Wi-Fi ↔ mobil veri vb.): 4 sn'de kendine gelmezse beklemeden yeniden bağlan
+        if (st === 'disconnected') {
+          setTimeout(() => {
+            if (c === conn && pc.iceConnectionState === 'disconnected') { note('ICE 4 sn kopuk kaldı, yeniden bağlanılıyor'); try { c.close(); } catch (e) { /* yok */ } }
+          }, 4000);
+        }
+      });
       setupFast(c);
       c.send({ t: 'join', name: myName, token, char: CHARS[charIndex].id, v: QUIZ.VERSION });
     });
     c.on('data', (m) => { if (c === conn) onMessage(m); });
     c.on('close', () => {
       clearTimeout(timer);
-      if (pending === c) { pending = null; if (joined) scheduleReconnect(); return; }
-      if (c === conn && joined) scheduleReconnect();
+      const ice = c.peerConnection ? c.peerConnection.iceConnectionState : '?';
+      if (pending === c) { pending = null; note('deneme kapandı (ICE ' + ice + ')'); if (joined) scheduleReconnect(); return; }
+      if (c === conn && joined) { note('oyun bağlantısı kapandı (ICE ' + ice + ')'); scheduleReconnect(); }
     });
     c.on('error', () => { /* 'close' ile ele alınır */ });
   }
@@ -257,7 +305,8 @@
     const delay = now ? 0 : Math.min(500 * 2 ** attempt, 5000);
     attempt++;
     showMessage(QUIZ.PAL.steel, 'BAĞLANTI KOPTU',
-      attempt > 6 ? 'Yeniden bağlanılıyor… Oda kapanmış olabilir.' : 'Yeniden bağlanılıyor…');
+      (attempt > 6 ? 'Yeniden bağlanılıyor… Oda kapanmış olabilir.' : 'Yeniden bağlanılıyor…') +
+      (lastReason ? ' (' + lastReason + ')' : ''));
     retryTimer = setTimeout(() => {
       retryTimer = 0;
       if (pending || live() && performance.now() - lastStatusAt < 4000) return;
@@ -275,7 +324,9 @@
       try { conn.send({ t: 'hb' }); } catch (e) { /* kapanıyor */ }
       sendInput(true);
     }
-    if (!live() || performance.now() - lastStatusAt > 9000) scheduleReconnect();
+    const quiet = performance.now() - lastStatusAt;
+    if (!retryTimer && !pending && live() && quiet > 9000) note(Math.round(quiet / 1000) + ' sn moderatörden veri gelmedi');
+    if (!live() || quiet > 9000) scheduleReconnect();
   }, 2000);
 
   // Telefon uykudan / başka uygulamadan dönünce ya da internet geri gelince beklemeden kontrol et
@@ -316,6 +367,7 @@
       return;
     }
     if (msg.t === 'welcome') {
+      note(attempt > 0 || netLog.length ? 'moderatöre bağlandı (yeniden)' : 'moderatöre bağlandı');
       clearTimeout(joinTimer);
       try { sessionStorage.setItem('quiz-in-room', room); } catch (e) { /* yok */ }
       joined = true;
@@ -371,6 +423,7 @@
     const bars = s.ping == null ? 0 : s.ping < 80 ? 3 : s.ping < 160 ? 2 : 1;
     sig.dataset.bars = bars;
     sig.title = s.ping == null ? 'Bağlantı ölçülüyor' : `Gecikme: ${s.ping} ms`;
+    lastPing = s.ping; if (s.link) lastLink = s.link;
     const L = (i) => QUIZ.ANSWERS[i].letter;
     currentPhase = s.phase;
     const active = !s.paused && (s.phase === 'lobby' || s.phase === 'read' || s.phase === 'question');
@@ -501,6 +554,8 @@
   const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
   stickArea.addEventListener('touchstart', (e) => {
     e.preventDefault();
+    // Önceki parmağın bırakılışı kaybolduysa (bildirim paneli, ekran görüntüsü, arama vb.) takılı kalma
+    if (stickPointer !== null && stickPointer !== 'mouse' && !findTouch(e.touches, stickPointer)) stickEnd();
     if (stickPointer !== null) return;
     const t = e.changedTouches[0];
     stickPointer = t.identifier;
@@ -515,6 +570,17 @@
   const touchEnd = (e) => { if (findTouch(e.changedTouches, stickPointer)) stickEnd(); };
   stickArea.addEventListener('touchend', touchEnd);
   stickArea.addEventListener('touchcancel', touchEnd);
+  // Ekranın herhangi bir yerindeki dokunma olayında: çubuğu tutan parmak artık ekranda değilse bırak.
+  // Ekranda hiç parmak kalmadıysa zıplama düğmesini de bırak.
+  const touchSanity = (e) => {
+    if (typeof stickPointer === 'number' && !findTouch(e.touches, stickPointer)) stickEnd();
+    if (e.touches.length === 0 && aHeld) { aHeld = false; aBtn.classList.remove('down'); updateInput(); }
+  };
+  document.addEventListener('touchend', touchSanity, true);
+  document.addEventListener('touchcancel', touchSanity, true);
+  document.addEventListener('touchstart', (e) => {
+    if (typeof stickPointer === 'number' && !findTouch(e.touches, stickPointer)) stickEnd();
+  }, true);
 
   // Fare (bilgisayardan katılanlar ve test için)
   stickArea.addEventListener('mousedown', (e) => {

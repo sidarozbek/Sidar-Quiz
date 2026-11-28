@@ -1,22 +1,27 @@
 // Sidar Quiz ayarları
 //
-// Okul ve şirket ağları çoğu zaman sadece 443 portuna izin verir. Böyle ağlarda
-// oyuncular bağlanamıyor ya da çok gecikmeli bağlanıyorsa 443/TLS üzerinden çalışan
-// bir TURN sunucusu ekle. Ücretsiz seçenek: Metered "Open Relay" (ayda 20 GB, kayıt gerekir):
-//   https://www.metered.ca/tools/openrelay/
-// Kayıt olunca panelde verilen adresleri, kullanıcı adını ve şifreyi aşağıya yaz ve satırların başındaki // işaretlerini kaldır.
-// 15 oyunculu bir saatlik oyun en kötü durumda yaklaşık 100 MB harcar.
-
-// Eşleştirme sunucusu: varsayılan olarak PeerJS'in ücretsiz bulut sunucusu (0.peerjs.com) kullanılır.
-// Hizmet garantisi yoktur; çökerse oyun kurulamaz. Kendi PeerJS sunucunu kurarsan (npm "peer" paketi)
-// aşağıdaki peerServer satırını doldurup başındaki // işaretlerini kaldır.
+// ---------------------------------------------------------------------------
+// TURN SUNUCUSU (ÖNEMLİ: mobil veriyle bağlanan telefonlar için gerekli)
+// ---------------------------------------------------------------------------
+// Telefon moderatöre doğrudan bağlanamazsa (mobil veri, telefondan paylaşılan internet, okul/şirket
+// Wi-Fi'si) bağlantı bir aracı sunucu (TURN) üzerinden kurulur. PeerJS'in eskiden verdiği ücretsiz
+// TURN sunucuları artık kapalı; bu yüzden kendi ücretsiz hesabını eklemelisin:
+//
+//   1. https://www.expressturn.com/signup adresinden ücretsiz kayıt ol (ayda 1 TB ücretsiz).
+//   2. Paneldeki kullanıcı adını (username) ve şifreyi (password) kopyala.
+//   3. Aşağıdaki expressTurn satırına yapıştır, kaydet ve GitHub'a yükle.
+//
+// Moderatör ekranı açılınca TURN'ü kendisi test eder ve alttaki çubukta sonucu yazar.
+// 15 oyunculu bir saatlik oyun en kötü durumda birkaç yüz MB harcar.
 
 window.SIDAR_CONFIG = {
-  // peerServer: { host: 'sunucum.example.com', port: 443, path: '/myapp', secure: true },
+  expressTurn: { username: '', credential: '' },
 
+  // Başka bir TURN sağlayıcısı kullanacaksan buraya ekle (Metered, Cloudflare vb.):
   iceServers: [
-    // { urls: 'turn:global.relay.metered.ca:80', username: 'KULLANICI', credential: 'SIFRE' },
-    // { urls: 'turn:global.relay.metered.ca:443?transport=tcp', username: 'KULLANICI', credential: 'SIFRE' },
-    // { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: 'KULLANICI', credential: 'SIFRE' },
+    // { urls: 'turn:ornek.sunucu.com:3478', username: 'KULLANICI', credential: 'SIFRE' },
   ],
+
+  // Kendi PeerJS eşleştirme sunucun varsa (varsayılan: PeerJS'in ücretsiz bulut sunucusu):
+  // peerServer: { host: 'sunucum.example.com', port: 443, path: '/myapp', secure: true },
 };

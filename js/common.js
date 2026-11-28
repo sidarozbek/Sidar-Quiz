@@ -3,7 +3,7 @@
 
 const QUIZ = {
   // Moderatör ve telefon aynı sürümü çalıştırmalı (eski önbellekli dosyalar karışmasın)
-  VERSION: '2026.11.28h',
+  VERSION: '2026.11.28j',
 
   // PeerJS kimliklerinin başına eklenir; başka uygulamalarla çakışmayı önler.
   ROOM_PREFIX: 'sidar-quiz-',
@@ -91,15 +91,53 @@ const QUIZ = {
     }
     // ICE sunucuları: PeerJS'in varsayılanları + js/config.js'te tanımlıysa kendi TURN sunucun.
     // Dikkat: config verilince PeerJS varsayılanları silinir; bu yüzden hepsi açıkça yazılır.
-    const extra = (window.SIDAR_CONFIG && window.SIDAR_CONFIG.iceServers) || [];
-    opts.config = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-        ...extra,
-      ],
-    };
+    opts.config = { iceServers: QUIZ.iceServers() };
     return opts;
+  },
+
+  // STUN: telefonun dış adresini öğrenmesi için (ücretsiz, kayıtsız).
+  // TURN: doğrudan bağlanamayanlar için aracı sunucu. PeerJS'in eski ücretsiz TURN sunucuları
+  // (eu-0/us-0.turn.peerjs.com) artık yok; TURN sadece js/config.js'te tanımlıysa kullanılır.
+  turnServers() {
+    const cfg = window.SIDAR_CONFIG || {};
+    const list = [];
+    const et = cfg.expressTurn;
+    if (et && et.username && et.credential) {
+      list.push({
+        urls: [
+          'turn:relay1.expressturn.com:3478',
+          'turn:relay1.expressturn.com:3478?transport=tcp',
+          'turns:relay1.expressturn.com:443?transport=tcp',
+        ],
+        username: et.username, credential: et.credential,
+      });
+    }
+    for (const s of cfg.iceServers || []) if (s && s.urls) list.push(s);
+    return list;
+  },
+  iceServers() {
+    return [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      ...QUIZ.turnServers(),
+    ];
+  },
+  // TURN sunucusu gerçekten çalışıyor mu? Aracı sunucudan adres alınabiliyorsa çalışıyordur.
+  // Sonuç: 'yok' (tanımlı değil) | 'ok' | 'hata'
+  async probeTurn(timeoutMs = 8000) {
+    const turn = QUIZ.turnServers();
+    if (!turn.length) return 'yok';
+    try {
+      const pc = new RTCPeerConnection({ iceServers: turn, iceTransportPolicy: 'relay' });
+      pc.createDataChannel('t');
+      let ok = false;
+      pc.onicecandidate = (e) => { if (e.candidate && / typ relay/.test(e.candidate.candidate)) ok = true; };
+      await pc.setLocalDescription(await pc.createOffer());
+      const t0 = Date.now();
+      while (!ok && Date.now() - t0 < timeoutMs && pc.iceGatheringState !== 'complete') await new Promise((r) => setTimeout(r, 200));
+      pc.close();
+      return ok ? 'ok' : 'hata';
+    } catch (e) { return 'hata'; }
   },
 
   // Test parametrelerini moderatörden oyuncu bağlantısına taşımak için

@@ -577,3 +577,13 @@ body.play, html:has(body.play) { overscroll-behavior: none; }
   #msgSmall { font-size: clamp(14px, 5vh, 20px); }
   #badge { width: min(22vh, 84px); height: min(22vh, 84px); font-size: min(12vh, 44px); }
 }
+
+/* Bağlantı kaydı (telefonda üstteki POWER şeridine dokununca) */
+#netlog {
+  position: fixed; inset: 8px; z-index: 50; margin: 0; padding: 10px;
+  overflow: auto; white-space: pre-wrap; word-break: break-word;
+  background: rgba(26, 28, 44, 0.94); color: #a7f070; border: 2px solid #f4f4f4;
+  font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace;
+}
+#netlog[hidden] { display: none; }
+.bezel-top { cursor: pointer; }

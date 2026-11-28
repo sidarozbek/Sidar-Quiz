@@ -324,6 +324,7 @@
   });
 
   let roomOpened = false;
+  let turnState = '';
   let idRetries = 0;   // oda bir kez açıldıktan sonra sunucu kopmaları oyunu etkilemez
   let sigAttempt = 0;
   function openRoom() {
@@ -347,6 +348,16 @@
       qrImage = makeQr(joinUrl);
       if (restoredGame) { setPhase(restoredPhase); ui.status.textContent = 'Önceki oyun geri yüklendi: oyuncular kendiliğinden yeniden bağlanıyor.'; }
       else setPhase('lobby');
+      // TURN sunucusunu test et ve sonucu göster (mobil veriyle bağlananlar için gerekli)
+      QUIZ.probeTurn().then((r) => {
+        turnState = r;
+        if (r === 'ok') return;
+        const msg = r === 'yok'
+          ? 'Uyarı: TURN sunucusu tanımlı değil. Mobil veriyle bağlanan telefonlar bağlanamayabilir ya da kopabilir (js/config.js → expressTurn).'
+          : 'Uyarı: TURN sunucusu çalışmıyor. js/config.js içindeki kullanıcı adı ve şifreyi kontrol et.';
+        if (!ui.status.textContent) ui.status.textContent = msg;
+        else setTimeout(() => { ui.status.textContent = msg; }, 6000);
+      });
     });
 
     pr.on('connection', (conn) => {
@@ -458,6 +469,7 @@
       if (p.lastJc === null || m.jc > p.lastJc) p.lastJc = m.jc;
     } else if (j && !p.input.j) p.jumpPressed = true;
     p.input = { l: !!m.l, r: !!m.r, j, x };
+    p.lastInputAt = performance.now();
   }
 
   function onPong(p, ts) {
@@ -530,7 +542,10 @@
         p = createPlayer(token, uniqueName(name), char);
         players.set(token, p);
         AUDIO.sfx('join');
-      } else if (p.conn && p.conn !== conn) {
+      } else {
+        p.rejoins = (p.rejoins || 0) + 1;
+      }
+      if (p.conn && p.conn !== conn) {
         // Aynı oyuncu başka bir sekmeden/cihazdan girdi: eskisine haber ver ki yeniden bağlanmaya çalışmasın
         const old = p.conn;
         if (old.open) { try { old.send({ t: 'replaced' }); } catch (e) { /* kapalı */ } }
@@ -569,7 +584,12 @@
   function onClose(conn) {
     const p = conn._player;
     if (p && p.conn === conn) {
-      if (p.connected) p.goneAt = performance.now();
+      if (p.connected) {
+        p.goneAt = performance.now();
+        p.drops = (p.drops || 0) + 1;
+        const pc = conn.peerConnection;
+        p.lastDrop = 'kapandı' + (pc ? ' ICE:' + pc.iceConnectionState : '');
+      }
       p.connected = false;
       p.input = { l: false, r: false, j: false };
       updateButtons();
@@ -654,6 +674,7 @@
       score: p.score,
       rank: rankOf(p),
       ping: p.rtt ? Math.round(p.rtt) : null,
+      link: p.link || null,
       total: players.size,
       // Sonuç telefonda büyük ekrandan önce görünmesin
       last: ((phase === 'reveal' && revealShown) || phase === 'leaderboard') && q
@@ -872,10 +893,14 @@
   // Fizik
   // ---------------------------------------------------------------------------
   const approach = (v, t, a) => (v < t ? Math.min(v + a, t) : Math.max(v - a, t));
+  const INPUT_STALE_MS = 500;
   const canMove = () => !paused && (phase === 'lobby' || phase === 'read' || phase === 'question');
 
   function updatePlayer(p, dt) {
-    const inp = canMove() && p.connected ? p.input : { l: false, r: false, j: false };
+    // Telefon girdiyi saniyede 30 kez gönderir. Yarım saniyedir girdi gelmiyorsa (bağlantı takıldı/koptu)
+    // son komut ("sağa yürü") uygulanmaya devam etmesin: karakter durur.
+    const fresh = p.bot || performance.now() - (p.lastInputAt || 0) < INPUT_STALE_MS;
+    const inp = canMove() && p.connected && fresh ? p.input : { l: false, r: false, j: false };
     if (!canMove()) p.jumpPressed = false;
     // Analog çubuk: x = -1..1 (hız orantılı); eski tuşlu istemciler için l/r
     const dir = typeof inp.x === 'number' ? Math.max(-1, Math.min(1, inp.x)) : (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
@@ -1386,13 +1411,14 @@
     const worst = Math.max(0, ...frameTimes);
     const list = [...players.values()];
     const h = 40 + list.length * 14;
-    rect(ctx, P.ink, 8, H - h - 8, 280, h);
-    text(`FPS ${Math.round(1000 / Math.max(1, avg))}  EN KÖTÜ ${Math.round(worst)}ms`, 16, H - h + 10, FT(8), P.lime, 'left', null);
-    text('OYUNCU      PING  BAĞLANTI', 16, H - h + 26, FT(8), P.silver, 'left', null);
+    rect(ctx, P.ink, 8, H - h - 8, 560, h);
+    text(`FPS ${Math.round(1000 / Math.max(1, avg))}  EN KÖTÜ ${Math.round(worst)}ms  SUNUCU ${peer && peer.open ? 'AÇIK' : 'KOPUK'}  TURN ${turnState === 'ok' ? 'ÇALIŞIYOR' : turnState === 'yok' ? 'TANIMSIZ' : turnState === 'hata' ? 'HATA' : '...'}`, 16, H - h + 10, FT(8), P.lime, 'left', null);
+    text('OYUNCU      PING  BAĞLANTI  KOPMA  SON SEBEP', 16, H - h + 26, FT(8), P.silver, 'left', null);
     list.forEach((p, i) => {
-      const ping = p.bot ? 'BOT' : (p.rtt ? Math.round(p.rtt) + 'ms' : '...') + (p.link ? ' ' + p.link : '');
+      const ping = p.bot ? 'BOT' : (p.rtt ? Math.round(p.rtt) + 'ms' : '...');
       const col = !p.connected ? P.slate : p.rtt > 150 ? P.red : p.rtt > 80 ? P.yellow : P.white;
-      text(`${p.name.slice(0, 10).padEnd(12, ' ')}${ping}`, 16, H - h + 40 + i * 14, FT(8), col, 'left', null);
+      const row = `${p.name.slice(0, 10).padEnd(12, ' ')}${ping.padEnd(6, ' ')}${(p.link || '-').padEnd(10, ' ')}${String(p.drops || 0).padEnd(7, ' ')}${(p.lastDrop || '').replace(/İ/g, 'I')}`;
+      text(row, 16, H - h + 40 + i * 14, FT(8), col, 'left', null);
     });
   }
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat) showDebug = !showDebug; });
@@ -1476,6 +1502,8 @@
       if (p.connected && nowMs - p.lastSeen > TIMEOUT_MS) {
         p.connected = false;
         p.goneAt = nowMs;
+        p.drops = (p.drops || 0) + 1;
+        p.lastDrop = 'sessiz ' + Math.round((nowMs - p.lastSeen) / 1000) + 'sn';
         p.input = { l: false, r: false, j: false };
         updateButtons();
       }
