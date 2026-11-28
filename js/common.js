@@ -3,7 +3,7 @@
 
 const QUIZ = {
   // Moderatör ve telefon aynı sürümü çalıştırmalı (eski önbellekli dosyalar karışmasın)
-  VERSION: '2026.11.28j',
+  VERSION: '2026.11.28k',
 
   // PeerJS kimliklerinin başına eklenir; başka uygulamalarla çakışmayı önler.
   ROOM_PREFIX: 'sidar-quiz-',
@@ -92,6 +92,8 @@ const QUIZ = {
     // ICE sunucuları: PeerJS'in varsayılanları + js/config.js'te tanımlıysa kendi TURN sunucun.
     // Dikkat: config verilince PeerJS varsayılanları silinir; bu yüzden hepsi açıkça yazılır.
     opts.config = { iceServers: QUIZ.iceServers() };
+    // Test: ?relay=1 → bütün trafik TURN'den geçer (TURN'ün uçtan uca çalıştığını görmek için)
+    if (p.get('relay') === '1') opts.config.iceTransportPolicy = 'relay';
     return opts;
   },
 
@@ -103,14 +105,11 @@ const QUIZ = {
     const list = [];
     const et = cfg.expressTurn;
     if (et && et.username && et.credential) {
-      list.push({
-        urls: [
-          'turn:relay1.expressturn.com:3478',
-          'turn:relay1.expressturn.com:3478?transport=tcp',
-          'turns:relay1.expressturn.com:443?transport=tcp',
-        ],
-        username: et.username, credential: et.credential,
-      });
+      // Ücretsiz hesap: free.expressturn.com, sadece 3478 portu (UDP + TCP). Ücretli: panelde yazan sunucu + 443/TLS.
+      const host = et.server || 'free.expressturn.com';
+      const urls = [`turn:${host}:3478?transport=udp`, `turn:${host}:3478?transport=tcp`];
+      if (host !== 'free.expressturn.com') urls.push(`turns:${host}:443?transport=tcp`);
+      list.push({ urls, username: et.username, credential: et.credential });
     }
     for (const s of cfg.iceServers || []) if (s && s.urls) list.push(s);
     return list;
@@ -144,7 +143,7 @@ const QUIZ = {
   passthroughParams() {
     const p = new URLSearchParams(location.search);
     const out = new URLSearchParams();
-    for (const k of ['peerhost', 'peerport', 'peerpath', 'peersecure']) {
+    for (const k of ['peerhost', 'peerport', 'peerpath', 'peersecure', 'relay']) {
       if (p.get(k)) out.set(k, p.get(k));
     }
     return out;
