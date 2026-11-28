@@ -15,7 +15,7 @@
 // 15 oyunculu bir saatlik oyun en kötü durumda birkaç yüz MB harcar.
 
 window.SIDAR_CONFIG = {
-  expressTurn: { username: '', credential: '' },
+  expressTurn: { username: '000000002111271973', credential: 'Xd7xrZ0+3WPJayJYFdF0JsnyQXI=' },
 
   // Başka bir TURN sağlayıcısı kullanacaksan buraya ekle (Metered, Cloudflare vb.):
   iceServers: [
