@@ -2,43 +2,43 @@
 // q: soru metni, answers: 4 şık (A,B,C,D sırasıyla),
 // correct: doğru şıkkın sırası (0=A, 1=B, 2=C, 3=D), time: süre (saniye, varsayılan 20)
 window.DEFAULT_QUESTIONS = [
-  { q: "Who led Turkey's economic stabilization program after the 2001 crisis?",
-    answers: ['Kemal Derviş', 'Ali Babacan', 'Mehmet Şimşek', 'Turgut Özal'],
-    correct: 0, time: 20 },
-
-  { q: "In which year did Turkey's annual consumer inflation fall to single digits for the first time in over 30 years?",
-    answers: ['2002', '2003', '2004', '2006'],
-    correct: 2, time: 20 },
-
-  { q: 'In which year did Turkey officially start EU accession negotiations?',
-    answers: ['1999', '2005', '2008', '2011'],
+  { q: "What was the name of the economic program launched in Turkey after the 2001 crisis?",
+    answers: ['Economic Stability Package', 'Transition to a Strong Economy Program', 'New Economy Model', 'Medium-Term Growth Plan'],
     correct: 1, time: 20 },
 
-  { q: 'In which year did Turkey pay the final installment of its debt to the IMF?',
-    answers: ['2005', '2008', '2010', '2013'],
+  { q: 'In 2005, Turkey introduced the "New Turkish Lira" by removing how many zeros from its currency?',
+    answers: ['Three', 'Four', 'Five', 'Six'],
     correct: 3, time: 20 },
 
-  { q: 'Fueled by cheap capital inflows after 2009, Turkish growth was mainly driven by which areas?',
-    answers: ['Agriculture and mining', 'Construction and household consumption', 'High-tech manufacturing exports', 'Tourism and shipping'],
-    correct: 1, time: 20 },
-
-  { q: 'In 2013, which label grouped Turkey with Brazil, India, Indonesia and South Africa due to their reliance on foreign capital?',
-    answers: ['Fragile Five', 'BRICS', 'Next Eleven', 'Asian Tigers'],
+  { q: 'What was a major driver of the large capital inflows into emerging markets like Turkey after 2009?',
+    answers: ['Low interest rates and QE in the US and Europe', 'Rising oil prices', 'Turkey joining the eurozone', 'A fixed exchange rate in Turkey'],
     correct: 0, time: 20 },
 
-  { q: "In September 2018, to what level did the Central Bank raise its policy rate to stop the lira's fall?",
-    answers: ['17.75%', '20%', '24%', '30%'],
-    correct: 2, time: 20 },
-
-  { q: "What was the main idea of the 'New Economy Model' adopted in late 2021?",
-    answers: ['Sharp interest rate hikes', 'Pegging the lira to the euro', 'Tax hikes to cut the deficit', 'Rate cuts despite high inflation'],
-    correct: 3, time: 20 },
-
-  { q: 'After the May 2023 elections, who became Minister of Treasury and Finance, signaling a return to orthodox policies?',
-    answers: ['Nureddin Nebati', 'Mehmet Şimşek', 'Berat Albayrak', 'Ali Babacan'],
+  { q: 'Why did Turkish companies become vulnerable to currency shocks in the 2010s?',
+    answers: ['They kept their savings in gold', 'Much of their debt was in foreign currency', 'They were banned from exporting', 'They borrowed only from the state'],
     correct: 1, time: 20 },
 
-  { q: 'By March 2024, to what level had the Central Bank raised its policy rate to fight inflation?',
-    answers: ['30%', '40%', '50%', '60%'],
+  { q: "The 2018 currency crisis was worsened by a diplomatic dispute with which country?",
+    answers: ['Germany', 'Russia', 'United States', 'China'],
+    correct: 2, time: 20 },
+
+  { q: "What happened to Turkey's GDP in 2020, the first year of the Covid-19 pandemic?",
+    answers: ['It shrank by about 8%', 'It shrank by about 4%', 'It grew by about 2%', 'It grew by about 9%'],
+    correct: 2, time: 20 },
+
+  { q: 'What did the "FX-protected deposit" (KKM) scheme introduced in December 2021 offer savers?',
+    answers: ['Protection of lira deposits against depreciation', 'Free conversion of lira to euros', 'Tax-free gold accounts', 'Guaranteed loans at 0% interest'],
+    correct: 0, time: 20 },
+
+  { q: 'The February 2023 earthquakes were centered in which province?',
+    answers: ['Hatay', 'Gaziantep', 'Malatya', 'Kahramanmaraş'],
+    correct: 3, time: 20 },
+
+  { q: 'Who was appointed Governor of the Central Bank in June 2023, after the elections?',
+    answers: ['Hafize Gaye Erkan', 'Şahap Kavcıoğlu', 'Naci Ağbal', 'Murat Uysal'],
+    correct: 0, time: 20 },
+
+  { q: 'In December 2024, the Central Bank made its first rate cut after the tightening cycle. What was the new policy rate?',
+    answers: ['50%', '45%', '47.5%', '42.5%'],
     correct: 2, time: 20 },
 ];
